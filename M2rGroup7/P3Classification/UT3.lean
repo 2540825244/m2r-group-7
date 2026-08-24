@@ -1,7 +1,5 @@
 import Mathlib
 
-set_option maxHeartbeats 400000
-
 /-!
 # UT₃(p) — The Unitriangular Matrix Group
 
@@ -52,7 +50,7 @@ instance : Group (UT3 p) where
   mul_assoc x y z := by ext <;> simp <;> ring
   one_mul x       := by ext <;> simp
   mul_one x       := by ext <;> simp
-  inv_mul_cancel x := by ext <;> simp <;> ring
+  inv_mul_cancel x := by ext <;> simp
 
 instance : Fintype (UT3 p) :=
   Fintype.ofEquiv (ZMod p × ZMod p × ZMod p)
