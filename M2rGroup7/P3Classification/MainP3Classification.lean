@@ -44,46 +44,31 @@ lemma isMulCommutative_of_mulEquiv {M N : Type*} [Group M] [Group N]
 theorem center_eq_top_iff : Subgroup.center G = ⊤ ↔ IsMulCommutative G := by
   simp [Subgroup.eq_top_iff', isMulCommutative_iff, Subgroup.mem_center_iff, eq_comm]
 
-theorem prime_cubed_non_abelian_classification {p : ℕ} [hn : Fact p.Prime]
-  (h_na : ¬IsMulCommutative G) (h : Nat.card G = p ^ 3) :
-  (p = 2 ∧ ((Nonempty (MulEquiv G (DihedralGroup 4))) ∨
-             (Nonempty (MulEquiv G (QuaternionGroup 2))))) ∨
-  (p ≠ 2 ∧ ((Nonempty (MulEquiv G (UT3 p))) ∨
-             (Nonempty (MulEquiv G (CyclicGroup (p^2) ⋊[cpSqAction p] CyclicGroup p))))) := by
+/-- **Claim 1.** A non-abelian group of order `p³` has centre of order exactly `p`.
 
-  set Z := Subgroup.center G with hZ
-
-  -- Claim 1: |Z(G)| = p and so Z(G) isomorphic to C_p
-
-  have h_z_order_divides_p_3 := by
-    apply Subgroup.card_subgroup_dvd_card Z
-
+The centre is non-trivial since `G` is a `p`-group; it cannot have order `p³` (that
+would make `G` abelian) nor `p²` (then `G/Z(G)` would be cyclic of prime order, again
+forcing `G` abelian). -/
+lemma center_card_eq_prime_of_prime_cubed {p : ℕ} [hn : Fact p.Prime]
+    (h_na : ¬IsMulCommutative G) (h : Nat.card G = p ^ 3) :
+    Nat.card (Subgroup.center G) = p := by
+  have h_z_order_divides_p_3 := Subgroup.card_subgroup_dvd_card (Subgroup.center G)
   rw [h] at h_z_order_divides_p_3
   rw [dvd_prime_pow hn.out.prime] at h_z_order_divides_p_3
-  obtain ⟨i, h'⟩ := h_z_order_divides_p_3
-  obtain ⟨h_bound, h_z_order_p_i⟩ := h'
-
-  have : Finite G := by
+  obtain ⟨i, h_bound, h_z_order_p_i⟩ := h_z_order_divides_p_3
+  haveI : Finite G := by
     apply Nat.finite_of_card_ne_zero
     rw [h]
-    have p_ne : p ≠ 0 := Nat.Prime.ne_zero hn.elim
-    exact pow_ne_zero 3 p_ne
-
-  have : Nontrivial G := by
-    have p_3_gt_1 : p^3 > 1 := by
-      have p_gt_1 : p > 1 := hn.out.one_lt
-      exact one_lt_pow₀ p_gt_1 (by norm_num)
+    exact pow_ne_zero 3 (Nat.Prime.ne_zero hn.elim)
+  haveI : Nontrivial G := by
+    have p_3_gt_1 : p ^ 3 > 1 := one_lt_pow₀ hn.out.one_lt (by norm_num)
     have : Fintype G := Fintype.ofFinite G
     rw [← Fintype.one_lt_card_iff_nontrivial, ← Nat.card_eq_fintype_card, h]
     exact p_3_gt_1
-
-  have h_p_group : IsPGroup p G := by
-    apply IsPGroup.of_card
-    exact h
-
-  have h_z_nontrivial : Nontrivial ↥Z := IsPGroup.center_nontrivial h_p_group
-  have h_z_card_gt_one : 1 < Nat.card ↥Z := Finite.one_lt_card
-
+  have h_p_group : IsPGroup p G := IsPGroup.of_card h
+  have h_z_nontrivial : Nontrivial ↥(Subgroup.center G) :=
+    IsPGroup.center_nontrivial h_p_group
+  have h_z_card_gt_one : 1 < Nat.card ↥(Subgroup.center G) := Finite.one_lt_card
   have h_i_ne_zero : i ≠ 0 := by
     intro hi0
     rw [hi0, pow_zero] at h_z_order_p_i
@@ -91,131 +76,152 @@ theorem prime_cubed_non_abelian_classification {p : ℕ} [hn : Fact p.Prime]
     apply mul_eq_one.mp at hu
     obtain ⟨h_ord_one, _⟩ := hu
     omega
-
-  have h_z_card_ne_p3 : Nat.card ↥Z ≠ (p^3) := by
+  have h_z_card_ne_p3 : Nat.card ↥(Subgroup.center G) ≠ p ^ 3 := by
     intro h_z_p3
-    have h_z_eq_g : Z = ⊤ := by
+    have h_z_eq_g : Subgroup.center G = ⊤ := by
       rw [← Subgroup.card_eq_iff_eq_top, h_z_p3, h]
-    have h_g_abelian : IsMulCommutative G := by
-      rw [← center_eq_top_iff, ← hZ]
-      exact h_z_eq_g
-    exact absurd h_g_abelian h_na
-
-  have h_z_card_ne_p2 : Nat.card ↥Z ≠ (p^2) := by
+    exact absurd ((center_eq_top_iff G).mp h_z_eq_g) h_na
+  have h_z_card_ne_p2 : Nat.card ↥(Subgroup.center G) ≠ p ^ 2 := by
     intro h_z_p2
-    have : Z.Normal := by
-      rw [hZ]
-      exact Subgroup.instNormalCenter
-    have h_z_idx_p : Z.index = p := by
-      have h_index_mul_card := Subgroup.index_mul_card Z
+    have h_z_idx_p : (Subgroup.center G).index = p := by
+      have h_index_mul_card := Subgroup.index_mul_card (Subgroup.center G)
       rw [h_z_p2, h] at h_index_mul_card
       have h_p_ne_zero := hn.elim.ne_zero
       nlinarith
-    have h_g_quot_z_p_card : Nat.card (G ⧸ Z) = p := by
+    have h_g_quot_z_p_card : Nat.card (G ⧸ Subgroup.center G) = p := by
       rw [← h_z_idx_p]
       apply Subgroup.index_eq_card
-    have : IsCyclic (G ⧸ Z) := by
-      exact isCyclic_of_prime_card h_g_quot_z_p_card
-    have h_ker_subgroup_z : (QuotientGroup.mk' Z).ker ≤ Z := by
-      rw [QuotientGroup.ker_mk' Z]
-    have h_comm := commutative_of_cyclic_center_quotient (QuotientGroup.mk' Z) (h_ker_subgroup_z)
+    haveI : IsCyclic (G ⧸ Subgroup.center G) := isCyclic_of_prime_card h_g_quot_z_p_card
+    have h_ker_subgroup_z :
+        (QuotientGroup.mk' (Subgroup.center G)).ker ≤ Subgroup.center G := by
+      rw [QuotientGroup.ker_mk']
+    have h_comm :=
+      commutative_of_cyclic_center_quotient
+        (QuotientGroup.mk' (Subgroup.center G)) h_ker_subgroup_z
     contrapose! h_na
     rw [isMulCommutative_iff]
     intro a b
-    specialize h_comm a b
-    exact h_comm
+    exact h_comm a b
+  have h_card_eq : Nat.card ↥(Subgroup.center G) = p ^ i :=
+    Nat.dvd_antisymm h_z_order_p_i.dvd h_z_order_p_i.symm.dvd
+  have hne2 : i ≠ 2 := by
+    intro h2; rw [h2] at h_card_eq; exact h_z_card_ne_p2 h_card_eq
+  have hne3 : i ≠ 3 := by
+    intro h3; rw [h3] at h_card_eq; exact h_z_card_ne_p3 h_card_eq
+  have hi1 : i = 1 := by omega
+  rw [h_card_eq, hi1, pow_one]
 
-  have h_z_card_eq_p : Nat.card Z = p := by
-    have h_card_eq : Nat.card ↥Z = p ^ i :=
-      Nat.dvd_antisymm h_z_order_p_i.dvd h_z_order_p_i.symm.dvd
-    have hne2 : i ≠ 2 := by
-      intro h2; rw [h2] at h_card_eq; exact h_z_card_ne_p2 h_card_eq
-    have hne3 : i ≠ 3 := by
-      intro h3; rw [h3] at h_card_eq; exact h_z_card_ne_p3 h_card_eq
-    have hi1 : i = 1 := by omega
-    rw [h_card_eq, hi1, pow_one]
+/-- **Claim 2.** For a non-abelian group of order `p³`, the quotient `G/Z(G)` is
+elementary abelian of rank two.
 
-  -- Claim 2: G / Z is C_p x C_p
-
-  have h_z_idx_p2 : Z.index = p^2 := by
-    have h_index_mul_card := Subgroup.index_mul_card Z
+By Claim 1 the quotient has order `p²`, so by the classification of groups of order
+`p²` it is either `C\_{p²}` or `C\_p × C\_p`; the former is cyclic and would force `G`
+to be abelian. -/
+lemma quotient_center_iso_prod_of_prime_cubed {p : ℕ} [hn : Fact p.Prime]
+    (h_na : ¬IsMulCommutative G) (h : Nat.card G = p ^ 3) :
+    Nonempty (MulEquiv (G ⧸ Subgroup.center G) (CyclicGroup p × CyclicGroup p)) := by
+  have h_z_card_eq_p : Nat.card (Subgroup.center G) = p :=
+    center_card_eq_prime_of_prime_cubed G h_na h
+  have h_z_idx_p2 : (Subgroup.center G).index = p ^ 2 := by
+    have h_index_mul_card := Subgroup.index_mul_card (Subgroup.center G)
     rw [h_z_card_eq_p, h] at h_index_mul_card
-    have h_p_ne_zero := hn.elim.ne_zero
+    have hp1 : 1 < p := hn.out.one_lt
     nlinarith
-
-  have h_g_quot_z_p_card : Nat.card (G ⧸ Z) = p^2 := by
+  have h_g_quot_z_p_card : Nat.card (G ⧸ Subgroup.center G) = p ^ 2 := by
     rw [← h_z_idx_p2]
     apply Subgroup.index_eq_card
+  cases p_squared_classification h_g_quot_z_p_card with
+  | inl h_g_quot_z_is_Cp2 =>
+    have h_g_quot_z_cyclic : IsCyclic (G ⧸ Subgroup.center G) := by
+      let iso := Classical.choice h_g_quot_z_is_Cp2
+      rw [MulEquiv.isCyclic iso]
+      infer_instance
+    exfalso
+    apply h_na
+    have h_ker_subgroup_z :
+        (QuotientGroup.mk' (Subgroup.center G)).ker ≤ Subgroup.center G := by
+      rw [QuotientGroup.ker_mk']
+    have h_comm :=
+      commutative_of_cyclic_center_quotient
+        (QuotientGroup.mk' (Subgroup.center G)) h_ker_subgroup_z
+    rw [isMulCommutative_iff]
+    intro a b
+    exact h_comm a b
+  | inr hb => exact hb
 
-  have h_g_quot_z_classify := p_squared_classification h_g_quot_z_p_card
+/-- **Claim 3.** For a non-abelian group of order `p³`, the commutator subgroup
+coincides with the centre.
 
-  have h_g_quot_z_is_Cp_x_Cp : Nonempty (MulEquiv (G ⧸ Z) (CyclicGroup p × CyclicGroup p)) := by
-    cases h_g_quot_z_classify with
-      | inl h_g_quot_z_is_Cp2 =>
-        -- Contradictive Case
-        have h_g_quot_z_cyclic : IsCyclic (G ⧸ Z) := by
-          let iso := Classical.choice h_g_quot_z_is_Cp2
-          rw [MulEquiv.isCyclic iso]
-          infer_instance
-        exfalso
-        apply h_na
-        have h_ker_subgroup_z : (QuotientGroup.mk' Z).ker ≤ Z := by
-          rw [QuotientGroup.ker_mk' Z]
-        have h_comm := commutative_of_cyclic_center_quotient (QuotientGroup.mk' Z) h_ker_subgroup_z
-        rw [isMulCommutative_iff]
-        intro a b
-        exact h_comm a b
-      | inr hb =>
-        exact hb
-
-  -- Claim 3: [G, G] = Z(G)
-
-  have h_quotient_z_abelian : IsMulCommutative (G ⧸ Z) := by
-    obtain ⟨e⟩ := h_g_quot_z_is_Cp_x_Cp
+`G/Z(G)` is abelian by Claim 2, so `\[G,G] ≤ Z(G)`; the commutator subgroup is
+non-trivial since `G` is not abelian, and `|Z(G)| = p` is prime, so the two
+subgroups have equal order. -/
+lemma commutator_eq_center_of_prime_cubed {p : ℕ} [hn : Fact p.Prime]
+    (h_na : ¬IsMulCommutative G) (h : Nat.card G = p ^ 3) :
+    commutator G = Subgroup.center G := by
+  haveI : Finite G := by
+    apply Nat.finite_of_card_ne_zero
+    rw [h]
+    exact pow_ne_zero 3 (Nat.Prime.ne_zero hn.elim)
+  have h_z_card_eq_p : Nat.card (Subgroup.center G) = p :=
+    center_card_eq_prime_of_prime_cubed G h_na h
+  have h_quotient_z_abelian : IsMulCommutative (G ⧸ Subgroup.center G) := by
+    obtain ⟨e⟩ := quotient_center_iso_prod_of_prime_cubed G h_na h
     have h_Cp_Cp_comm : IsMulCommutative (CyclicGroup p × CyclicGroup p) :=
       ⟨⟨fun a b => mul_comm a b⟩⟩
     exact isMulCommutative_of_mulEquiv e h_Cp_Cp_comm
-
-  have h_comm_sub_z : commutator G ≤ Z :=
+  have h_comm_sub_z : commutator G ≤ Subgroup.center G :=
     Subgroup.Normal.quotient_commutative_iff_commutator_le.mp h_quotient_z_abelian.is_comm
-
   have hcomm_nontrivial : commutator G ≠ ⊥ := by
-    intro h
+    intro hbot
     apply h_na
-    have h_center : Subgroup.center G = ⊤ := (commutator_eq_bot_iff_center_eq_top G).mp h
+    have h_center : Subgroup.center G = ⊤ := (commutator_eq_bot_iff_center_eq_top G).mp hbot
     exact IsMulCommutative.mk ⟨fun a b => by
       have ha : a ∈ Subgroup.center G := h_center ▸ Subgroup.mem_top a
       symm
       exact (Subgroup.mem_center_iff.mp ha) b⟩
-
   have h_or : Nat.card (commutator G) = 1 ∨ Nat.card (commutator G) = p := by
-    have hdvd : Nat.card (commutator G) ∣ Nat.card Z :=
+    have hdvd : Nat.card (commutator G) ∣ Nat.card (Subgroup.center G) :=
       Subgroup.card_dvd_of_le h_comm_sub_z
-    have hdvd_p : Nat.card (commutator G) ∣ p := h_z_card_eq_p ▸ hdvd
-    exact Nat.Prime.eq_one_or_self_of_dvd hn.out _ hdvd_p
-
-  have h_ne_one : Nat.card (commutator G) ≠ 1 := by
-    intro h
-    exact hcomm_nontrivial (Subgroup.card_eq_one.mp h)
-
+    exact Nat.Prime.eq_one_or_self_of_dvd hn.out _ (h_z_card_eq_p ▸ hdvd)
+  have h_ne_one : Nat.card (commutator G) ≠ 1 := fun hc =>
+    hcomm_nontrivial (Subgroup.card_eq_one.mp hc)
   have h_card_comm : Nat.card (commutator G) = p := h_or.resolve_left h_ne_one
-
-  have h_card_subgroupOf : Nat.card ((commutator G).subgroupOf Z) = Nat.card (commutator G) :=
+  have h_card_subgroupOf :
+      Nat.card ((commutator G).subgroupOf (Subgroup.center G)) = Nat.card (commutator G) :=
     Nat.card_congr (Subgroup.subgroupOfEquivOfLe h_comm_sub_z).toEquiv
+  have h_comm_top : (commutator G).subgroupOf (Subgroup.center G) = ⊤ := by
+    rw [← Subgroup.card_eq_iff_eq_top, h_card_subgroupOf]
+    exact h_card_comm.trans h_z_card_eq_p.symm
+  rw [Subgroup.subgroupOf_eq_top] at h_comm_top
+  exact le_antisymm h_comm_sub_z h_comm_top
 
-  have h_card_comm_z : Nat.card (commutator G) = Nat.card Z := h_card_comm.trans h_z_card_eq_p.symm
+theorem prime_cubed_non_abelian_classification {p : ℕ} [hn : Fact p.Prime]
+  (h_na : ¬IsMulCommutative G) (h : Nat.card G = p ^ 3) :
+  (p = 2 ∧ ((Nonempty (MulEquiv G (DihedralGroup 4))) ∨
+             (Nonempty (MulEquiv G (QuaternionGroup 2))))) ∨
+  (p ≠ 2 ∧ ((Nonempty (MulEquiv G (UT3 p))) ∨
+             (Nonempty (MulEquiv G (CyclicGroup (p^2) ⋊[cpSqAction p] CyclicGroup p))))) := by
+  set Z := Subgroup.center G with hZ
 
-  have h_comm_top : (commutator G).subgroupOf Z = ⊤ := by
-    rw [← Subgroup.card_eq_iff_eq_top]
-    rw [h_card_subgroupOf]
-    exact h_card_comm_z
+  haveI : Finite G := by
+    apply Nat.finite_of_card_ne_zero
+    rw [h]
+    exact pow_ne_zero 3 (Nat.Prime.ne_zero hn.elim)
 
-  have h_comm_eq_z : commutator G = Z := by
-    rw [Subgroup.subgroupOf_eq_top] at h_comm_top
-    exact le_antisymm h_comm_sub_z h_comm_top
+  -- Claim 1
+  have h_z_card_eq_p : Nat.card Z = p :=
+    center_card_eq_prime_of_prime_cubed G h_na h
+
+  -- Claim 2
+  have h_g_quot_z_is_Cp_x_Cp :
+      Nonempty (MulEquiv (G ⧸ Z) (CyclicGroup p × CyclicGroup p)) :=
+    quotient_center_iso_prod_of_prime_cubed G h_na h
+
+  -- Claim 3
+  have h_comm_eq_z : commutator G = Z :=
+    commutator_eq_center_of_prime_cubed G h_na h
 
   -- Claim 4: There exists a, b in G such that aZ, bZ non-identity in G/Z and generate G/Z
-
   obtain ⟨x⟩ := h_g_quot_z_is_Cp_x_Cp
 
   let gen1 : CyclicGroup p × CyclicGroup p := (Multiplicative.ofAdd (1 : ZMod p), 1)
