@@ -482,11 +482,11 @@ theorem prime_cubed_non_abelian_classification {p : ℕ} [hn : Fact p.Prime]
         have ha2 : orderOf a = 2 := by linarith
         have hb2 : orderOf b = 2 := by linarith
         exact case_A_isom a b ha2 hb2 hab_comm (by linarith)
-      · -- Case B: a order 2, b order 4 → D₄
+      · -- Case B2: a order 2, b order 4 → D₄
         left
         have hcard : Nat.card G = 8 := by rw [h]; norm_num
         exact case_B_isom b a hb_p2 ha_p (fun h => hab_comm h.symm) hcard
-      · -- Case B2: a order 4, b order 2 → D₄
+      · -- Case B: a order 4, b order 2 → D₄
         left
         have hcard : Nat.card G = 8 := by rw [h]; norm_num
         exact case_B_isom a b ha_p2 hb_p hab_comm hcard
@@ -501,12 +501,12 @@ theorem prime_cubed_non_abelian_classification {p : ℕ} [hn : Fact p.Prime]
       · -- Case A odd: both order p → UT₃
         left
         exact case_A_odd_isom p a b ha_p hb_p hab_comm h
-      · -- Case B odd: a order p, b order p² → C_{p²} ⋊ C_p
+      · -- Case B2 odd: a order p, b order p² → C_{p²} ⋊ C_p
         right
-        exact case_B2_odd_isom hp2 b a hb_p2 ha_p (fun h => hab_comm h.symm) h
-      · -- Case B2 odd: a order p², b order p → C_{p²} ⋊ C_p
+        exact case_B_odd_isom hp2 b a hb_p2 ha_p (fun h => hab_comm h.symm) h
+      · -- Case B odd: a order p², b order p → C_{p²} ⋊ C_p
         right
-        exact case_B2_odd_isom hp2 a b ha_p2 hb_p hab_comm h
+        exact case_B_odd_isom hp2 a b ha_p2 hb_p hab_comm h
       · -- Case C odd: both order p² → C_{p²} ⋊ C_p
         right
         exact case_C_odd_isom hp2 a b ha_p2 hb_p2 hab_comm h

@@ -174,6 +174,6 @@ theorem case_C_odd_isom (hp_odd : p ≠ 2)
       cases' hb'_order with h h <;> simp_all [ pow_succ', mul_assoc ]
       simp_all [ mul_eq_one_iff_eq_inv ]
       exact False.elim ( hab ( by group ) )
-  apply case_B2_odd_isom hp_odd a b' ha hb'.2.2 hb'.2.1 hcard
+  apply case_B_odd_isom hp_odd a b' ha hb'.2.2 hb'.2.1 hcard
 
 end MainTheorem

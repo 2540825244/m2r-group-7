@@ -308,7 +308,7 @@ private lemma semidirect_trivial_implies_abelian
 Case B2 odd: a non-abelian group of order p³ with elements of order p² and p
 is isomorphic to C_{p²} ⋊[cpSqAction p] C_p
 -/
-theorem case_B2_odd_isom (hp_odd : p ≠ 2)
+theorem case_B_odd_isom (hp_odd : p ≠ 2)
     (a b : G) (ha : orderOf a = p ^ 2) (hb : orderOf b = p)
     (hab : a * b ≠ b * a) (hcard : Nat.card G = p ^ 3) :
     Nonempty (G ≃* CyclicGroup (p ^ 2) ⋊[cpSqAction p] CyclicGroup p) := by
